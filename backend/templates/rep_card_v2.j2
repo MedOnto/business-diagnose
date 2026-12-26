@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>代表层诊断卡 V2.0 - {{ subject.name }}</title>
+  <style>
+    body { font-family: -apple-system, "PingFang SC", sans-serif; margin: 24px; color: #1a1a1a; }
+    .header { background: #f5f5f5; padding: 16px; border-radius: 8px; margin-bottom: 16px; }
+    .color-badge { display: inline-block; font-size: 20px; padding: 4px 12px; border-radius: 12px; }
+    .badge-RISK { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+    .badge-CONCERN { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+    .badge-NORMAL { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+    .section { margin: 16px 0; padding: 12px; border-left: 3px solid #1890ff; background: #fafafa; border-radius: 0 6px 6px 0; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+    th, td { border: 1px solid #e8e8e8; padding: 8px; text-align: left; font-size: 14px; }
+    th { background: #f0f0f0; font-weight: 600; }
+    .score-big { font-size: 28px; font-weight: bold; }
+    .score-label { font-size: 12px; color: #666; }
+    .score-row { display: flex; gap: 24px; align-items: baseline; margin: 8px 0; }
+    .highlight-red { color: #dc2626; font-weight: bold; }
+    .highlight-yellow { color: #d97706; font-weight: bold; }
+    .highlight-green { color: #16a34a; }
+    .tier-bar { display: inline-block; height: 8px; border-radius: 4px; background: #e5e7eb; }
+    .tier-fill { height: 8px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  {# ===== 头部：诊断结论 ===== #}
+  <div class="header">
+    <h1 style="margin:0">
+      <span class="color-badge badge-{{ output_class }}">
+        {% if output_class == "RISK" %}🔴 风险{% elif output_class == "CONCERN" %}⚠️ 关注{% else %}✅ 常规{% endif %}
+      </span>
+      代表层诊断卡
+    </h1>
+    <p style="margin:8px 0 0">
+      代表：{{ subject.name }}（{{ subject.subject_id }}）|
+      岗位：{{ subject.position or "医药代表" }} |
+      地区：{{ subject.region or "—" }} |
+      周期：{{ period }}
+    </p>
+    <p style="margin:4px 0 0; font-size:12px; color:#888">
+      诊断卡编号：{{ case_id }} | 规则：D2.ENT.REP.V2 | 渲染时间：{{ rendered_at }}
+    </p>
+  </div>
+
+  {# ===== ① 基础信息 ===== #}
+  <div class="section">
+    <h2 style="margin-top:0">① 基础信息</h2>
+    <table>
+      <tr><th width="120">代表ID</th><td>{{ subject.subject_id }}</td><th width="120">姓名</th><td>{{ subject.name }}</td></tr>
+      <tr><th>岗位</th><td>{{ subject.position or "医药代表" }}</td><th>业务线</th><td>{{ subject.business_line or "—" }}</td></tr>
+      <tr><th>所属地区</th><td>{{ subject.region or "—" }}</td><th>所属区域</th><td>{{ subject.area or "—" }}</td></tr>
+      <tr><th>诊断周期</th><td>{{ period }}</td><th>对比基准</th><td>区域平均（Y1/A1）</td></tr>
+    </table>
+  </div>
+
+  {# ===== ② V2.0 评分总览 ===== #}
+  <div class="section">
+    <h2 style="margin-top:0">② V2.0 评分总览（100分制）</h2>
+    <div class="score-row">
+      <div>
+        <div class="score-big">{{ total_score }}</div>
+        <div class="score-label">总分（满分100）</div>
+      </div>
+      <div>
+        <div class="score-big" style="color:#1890ff">{{ s1 }}</div>
+        <div class="score-label">业绩得分（满分55）</div>
+      </div>
+      <div>
+        <div class="score-big" style="color:#722ed1">{{ s_fee_total }}</div>
+        <div class="score-label">费用得分（满分45）</div>
+      </div>
+    </div>
+    <table>
+      <tr><th>评分维度</th><th>得分</th><th>满分</th><th>档位</th><th>评价</th></tr>
+      <tr>
+        <td>业绩达标（55%）</td>
+        <td><strong>{{ s1 }}</strong></td>
+        <td>55</td>
+        <td>第{{ perf_tier }}档</td>
+        <td>{{ perf_label }}</td>
+      </tr>
+      <tr>
+        <td>费率百分位（32分）</td>
+        <td><strong>{{ s_fee }}</strong></td>
+        <td>32</td>
+        <td>第{{ fee_percentile_tier }}档</td>
+        <td>{% if s_fee >= 28 %}优秀{% elif s_fee >= 20 %}中等{% else %}偏高{% endif %}</td>
+      </tr>
+      <tr>
+        <td>月均金额排名（13分）</td>
+        <td><strong>{{ s_amt }}</strong></td>
+        <td>13</td>
+        <td>第{{ amount_rank_tier }}档</td>
+        <td>{% if s_amt >= 10 %}较节省{% else %}中等偏高{% endif %}</td>
+      </tr>
+    </table>
+  </div>
+
+  {# ===== ③ 派生指标（V2.1 显式定义）===== #}
+  <div class="section">
+    <h2 style="margin-top:0">③ 派生指标（V2.1）</h2>
+    <table>
+      <tr><th>指标</th><th>符号</th><th>个人值</th><th>基准值</th><th>比值</th><th>含义</th></tr>
+      <tr>
+        <td>流向金额完成率</td>
+        <td>X1</td>
+        <td>{{ "%.2f"|format(X1) }}</td>
+        <td>Y1={{ "%.2f"|format(Y1) }}</td>
+        <td class="{% if income_ratio < 0.65 %}highlight-red{% elif income_ratio < 0.85 %}highlight-yellow{% else %}highlight-green{% endif %}">
+          {{ "%.2f"|format(income_ratio) }}
+        </td>
+        <td>业绩进度偏离基准</td>
+      </tr>
+      <tr>
+        <td>招待费率</td>
+        <td>C1</td>
+        <td>{{ "%.4f"|format(C1) }}</td>
+        <td>A1={{ "%.4f"|format(A1) }}</td>
+        <td class="{% if fee_ratio > 2.0 %}highlight-red{% elif fee_ratio > 1.5 %}highlight-yellow{% else %}highlight-green{% endif %}">
+          {{ "%.2f"|format(fee_ratio) }}
+        </td>
+        <td>费率偏离基准倍数</td>
+      </tr>
+    </table>
+  </div>
+
+  {# ===== ④ 两维交叉预警判定 ===== #}
+  <div class="section">
+    <h2 style="margin-top:0">④ 两维交叉预警判定</h2>
+    <table>
+      <tr><th>判定维度</th><th>阈值条件</th><th>实际值</th><th>是否触发</th></tr>
+      <tr>
+        <td>🔴 风险类</td>
+        <td>income_ratio &lt; 0.65 <strong>且</strong> fee_ratio &gt; 2.0</td>
+        <td>income={{ "%.2f"|format(income_ratio) }}, fee={{ "%.2f"|format(fee_ratio) }}</td>
+        <td>{% if output_class == "RISK" %}<span class="highlight-red">✅ 触发</span>{% else %}❌ 未触发{% endif %}</td>
+      </tr>
+      <tr>
+        <td>⚠️ 关注类</td>
+        <td>0.65 ≤ income_ratio &lt; 0.85 <strong>且</strong> fee_ratio &gt; 2.0</td>
+        <td>income={{ "%.2f"|format(income_ratio) }}, fee={{ "%.2f"|format(fee_ratio) }}</td>
+        <td>{% if output_class == "CONCERN" %}<span class="highlight-yellow">✅ 触发</span>{% else %}❌ 未触发{% endif %}</td>
+      </tr>
+    </table>
+    <p style="margin-top:8px">
+      <strong>输出分类：</strong>
+      <span class="color-badge badge-{{ output_class }}">
+        {% if output_class == "RISK" %}🔴 风险（P0 立即介入）{% elif output_class == "CONCERN" %}⚠️ 关注（P1 限期整改）{% else %}✅ 常规管理{% endif %}
+      </span>
+    </p>
+    {% if track_status %}
+    <p><strong>连续月份追踪：</strong>{{ track_status }}</p>
+    {% endif %}
+  </div>
+
+  {# ===== ⑤ 费用明细 ===== #}
+  <div class="section">
+    <h2 style="margin-top:0">⑤ 费用明细</h2>
+    <table>
+      <tr><th>指标</th><th>值</th><th>单位</th><th>说明</th></tr>
+      <tr><td>月均招待费</td><td>{{ "%.2f"|format(fee_amount) }}</td><td>元</td><td>1-n月月均</td></tr>
+      <tr><td>实际流向金额</td><td>{{ "%.2f"|format(flow_amount) }}</td><td>万元</td><td>V2.1 招待费率分母</td></tr>
+      <tr><td>招待费率 C1</td><td>{{ "%.4f"|format(C1) }}</td><td>—</td><td>= 月均招待费 / 实际流向金额</td></tr>
+      <tr><td>区域费率 A1</td><td>{{ "%.4f"|format(A1) }}</td><td>—</td><td>区域聚合招待费率</td></tr>
+    </table>
+  </div>
+
+  {# ===== ⑥ 改进建议 ===== #}
+  <div class="section">
+    <h2 style="margin-top:0">⑥ 改进建议</h2>
+    <ul>
+      {% for s in suggestions %}
+      <li>{{ s }}</li>
+      {% endfor %}
+      {% if output_class == "RISK" %}
+      <li><strong class="highlight-red">P0 立即介入</strong>：income_ratio={{ "%.2f"|format(income_ratio) }} 远低于基准，fee_ratio={{ "%.2f"|format(fee_ratio) }} 严重偏离</li>
+      <li>建议地区经理进行一对一辅导，制定 SMART 改进目标</li>
+      {% elif output_class == "CONCERN" %}
+      <li><strong class="highlight-yellow">P1 限期整改</strong>：关注费率趋势，设定月度下降目标</li>
+      <li>建议地区经理定期跟踪，关注招待费使用效率</li>
+      {% endif %}
+    </ul>
+  </div>
+
+  {# ===== ⑦ 申诉与反馈入口 ===== #}
+  <div class="section">
+    <h2 style="margin-top:0">⑦ 申诉与反馈</h2>
+    {% if output_class in ("RISK", "CONCERN") %}
+    <p>如对诊断结论有异议，可在 <strong>诊断日后2天内</strong> 通过以下入口提交反馈/申诉：</p>
+    <ul>
+      <li>申诉(可选) + 原因说明(必填) + 补充材料(可选)</li>
+      <li>反馈入口：{{ appeal_url or "/cases/" + case_id + "#appeal" }}</li>
+    </ul>
+    {% else %}
+    <p>当前为常规管理，无需反馈。如需申诉仍可通过诊断卡详情页提交。</p>
+    {% endif %}
+  </div>
+
+  {# ===== ⑧ 跟踪计划 ===== #}
+  <div class="section">
+    <h2 style="margin-top:0">⑧ 跟踪计划</h2>
+    {% if workflow_state %}
+    <table>
+      <tr><th>工作流状态</th><td>{{ workflow_state }}</td><th>SLA截止</th><td>{{ sla_deadline or "—" }}</td></tr>
+      <tr><th>是否升级</th><td>{% if escalated %}<span class="highlight-red">是</span>{% else %}否{% endif %}</td><th>处置等级</th><td>{{ response_level or "—" }}</td></tr>
+    </table>
+    {% else %}
+    <p>改进计划提交后将在此显示跟踪进度。</p>
+    {% endif %}
+  </div>
+</body>
+</html>

@@ -1,0 +1,55 @@
+# 招待费专项诊断插件 V2.0/V2.1
+# 院内招待费快速扫描预警PDCA闭环体系
+
+plugin_type: ENTERTAINMENT
+plugin_name: 招待费专项
+plugin_version: "2.1.0"
+description: 院内招待费快速扫描预警PDCA闭环体系（代表层+地区层）
+
+# 支持的诊断层级
+supported_layers:
+  - REP       # 代表层（个人）
+  - DISTRICT  # 地区层
+
+# 评分结构
+scoring:
+  performance:
+    weight: 55
+    method: 6档阶梯制
+    description: 流向金额完成率 → 6档评分
+  fee:
+    weight: 45
+    fee_rate:
+      weight: 32
+      method: 8档动态百分位
+      description: 招待费率百分位排名
+    fee_amount:
+      weight: 13
+      method: 4档排名
+      description: 月均金额排名评分
+
+# 输出分类
+output:
+  classes:
+    - RISK     # 🔴风险：业绩<65%/75% + 费率>200%/180%
+    - CONCERN  # ⚠️关注：业绩<85% + 费率超阈值
+    - NORMAL   # 常规：不输出
+
+# 依赖的指标包
+metric_package: ENT_V2.1
+required_metrics:
+  - X1           # 流向金额完成率
+  - C1           # 招待费率
+  - fee_amount   # 月均招待费
+  - flow_amount  # 流向金额
+  - Y1           # 基准完成率
+  - A1           # 基准费率
+
+# 对比基准
+benchmarks:
+  REP:
+    Y1: 区域平均流向金额完成率
+    A1: 区域平均招待费率
+  DISTRICT:
+    Y1: 分线平均流向金额完成率
+    A1: 分线平均招待费率

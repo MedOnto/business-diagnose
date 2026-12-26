@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>地区诊断卡 - {{ district.name }}</title></head>
+<body>
+  <h1>{{ overall_color | color_icon }} 地区诊断卡</h1>
+  <p>地区：{{ district.name }} | 周期：{{ district.period or "—" }}</p>
+  <h2>代表层汇总</h2>
+  <table border="1">
+    <tr><th>代表</th><th>灯色</th><th>分类</th><th>关键指标</th></tr>
+    {% for r in rep_summary %}
+    <tr><td>{{ r.name }}</td><td>{{ r.color | color_icon }}</td><td>{{ r.classification or "—" }}</td><td>{{ r.key_metric or "—" }}</td></tr>
+    {% endfor %}
+  </table>
+  <h2>地区聚合指标</h2>
+  <pre>{{ aggregate | tojson(indent=2) }}</pre>
+</body></html>

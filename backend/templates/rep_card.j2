@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>诊断卡 - {{ subject.name }}</title>
+  <style>
+    body { font-family: -apple-system, "PingFang SC", sans-serif; margin: 24px; color: #1a1a1a; }
+    .header { background: #f5f5f5; padding: 16px; border-radius: 8px; margin-bottom: 16px; }
+    .color-badge { font-size: 24px; padding: 4px 12px; border-radius: 12px; }
+    .section { margin: 16px 0; padding: 12px; border-left: 3px solid #1890ff; }
+    .signal { display: inline-block; margin: 4px; padding: 4px 8px; background: #f0f0f0; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+    th, td { border: 1px solid #e8e8e8; padding: 8px; text-align: left; }
+    th { background: #fafafa; }
+    .red { color: #cf1322; }
+    .black { color: #000; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>{{ overall_color | color_icon }} 诊断卡</h1>
+    <p>代表：{{ subject.name }} | 品种：{{ subject.product or "—" }} | 周期：{{ subject.period or "—" }}</p>
+    <p>诊断卡编号：{{ case_id }} | 渲染时间：{{ rendered_at }}</p>
+  </div>
+
+  <div class="section">
+    <h2>① 基础信息</h2>
+    <table>
+      <tr><th>层级</th><td>{{ subject.org_level or "代表" }}</td><th>组织</th><td>{{ subject.org_name or "—" }}</td></tr>
+      <tr><th>岗位</th><td>{{ subject.position or "—" }}</td><th>业务线</th><td>{{ subject.business_line or "—" }}</td></tr>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>② 指标快照</h2>
+    <table>
+      <tr><th>指标</th><th>值</th><th>单位</th><th>周期</th></tr>
+      {% for m in metrics %}
+      <tr><td>{{ m.name or m.metric_id }}</td><td>{{ m.value }}</td><td>{{ m.unit or "—" }}</td><td>{{ m.period }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>③ 灯色判定</h2>
+    {% for s in signals %}
+    <span class="signal">{{ s.color | color_icon }} {{ s.domain }}：{{ s.color | color_label }}
+      {% if s.classification %}（{{ s.classification }}）{% endif %}
+    </span>
+    {% endfor %}
+  </div>
+
+  <div class="section">
+    <h2>④ 跨域信号</h2>
+    <p>（如有跨域根因候选将在此显示）</p>
+  </div>
+
+  <div class="section">
+    <h2>⑤ 根因候选</h2>
+    <p>（AI 生成的根因候选，需人审）</p>
+  </div>
+
+  <div class="section">
+    <h2>⑥ 改进建议</h2>
+    <ul>
+      {% for s in suggestions %}
+      <li>{{ s }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="section">
+    <h2>⑦ 申诉入口</h2>
+    <p>如对诊断结论有异议，可通过以下入口提交申诉：</p>
+    <p>申诉入口：{{ appeal_url }}</p>
+  </div>
+
+  <div class="section">
+    <h2>⑧ 跟踪计划</h2>
+    <p>改进计划提交后将在此显示跟踪进度。</p>
+  </div>
+</body>
+</html>

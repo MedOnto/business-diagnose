@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>汇总报告 - {{ project.name }}</title></head>
+<body>
+  <h1>诊断汇总报告</h1>
+  <p>项目：{{ project.name }} | 周期：{{ period }} | 运行ID：{{ run_id }}</p>
+  <h2>整体统计</h2>
+  <table border="1">
+    <tr><th>出卡数</th><td>{{ stats.total_cases or 0 }}</td></tr>
+    <tr><th>绿灯</th><td>{{ stats.green or 0 }}</td></tr>
+    <tr><th>黄灯</th><td>{{ stats.yellow or 0 }}</td></tr>
+    <tr><th>红灯</th><td>{{ stats.red or 0 }}</td></tr>
+    <tr><th>黑灯</th><td>{{ stats.black or 0 }}</td></tr>
+  </table>
+  <h2>诊断卡列表</h2>
+  <table border="1">
+    <tr><th>对象</th><th>灯色</th><th>分类</th><th>响应级别</th></tr>
+    {% for c in cases %}
+    <tr><td>{{ c.subject_name }}</td><td>{{ c.color | color_icon }}</td><td>{{ c.classification or "—" }}</td><td>{{ c.response_level or "—" }}</td></tr>
+    {% endfor %}
+  </table>
+</body></html>
